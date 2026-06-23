@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calculadora de Regime Tributário | MBA USP/Esalq</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --navy: #1B3A6B;
+    --navy-dark: #122a52;
+    --navy-light: #2a5099;
+    --gold: #C9963B;
+    --gold-light: #e8b55a;
+    --bg: #F4F6F9;
+    --white: #FFFFFF;
+    --grey-light: #e8ecf2;
+    --grey: #8a97a8;
+    --text: #2c3e50;
+    --text-light: #5a6a7a;
+    --green: #27AE60;
+    --green-light: #e8f5ee;
+    --red: #E74C3C;
+    --red-light: #fdecea;
+    --orange: #E67E22;
+    --orange-light: #fef3e8;
+    --yellow-bg: #fffbea;
+    --yellow-border: #f0c040;
+    --radius: 12px;
+    --shadow: 0 4px 20px rgba(27,58,107,0.10);
+  }
+
+  body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; min-height: 100vh; }
+
+  /* RETURNING BAR */
+  #returning-bar { display: none; background: #1B3A6B; color: white; text-align: center; padding: 12px 24px; font-size: 14px; }
+
+  /* GATE */
+  #gate-section { min-height: 100vh; background: linear-gradient(155deg, var(--navy-dark) 0%, var(--navy) 55%, var(--navy-light) 100%); display: flex; flex-direction: column; position: relative; overflow: hidden; }
+  #gate-section::before { content: ''; position: absolute; top: -100px; right: -100px; width: 420px; height: 420px; background: rgba(201,150,59,0.09); border-radius: 50%; pointer-events: none; }
+  #gate-section::after { content: ''; position: absolute; bottom: -120px; left: -60px; width: 340px; height: 340px; background: rgba(255,255,255,0.04); border-radius: 50%; pointer-events: none; }
+  .gate-header { padding: 28px 24px 0; max-width: 640px; margin: 0 auto; width: 100%; position: relative; z-index: 1; }
+  .gate-brand-line { display: flex; align-items: center; gap: 12px; }
+  .gate-brand-badge { background: var(--gold); color: var(--navy-dark); font-size: 11px; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase; padding: 5px 14px; border-radius: 20px; }
+  .gate-brand-name { font-size: 13px; font-weight: 600; color: rgba(255,255,255,0.70); letter-spacing: 0.5px; }
+  .gate-hero { max-width: 640px; margin: 0 auto; padding: 36px 24px 0; text-align: center; position: relative; z-index: 1; color: white; }
+  .gate-hero h1 { font-size: clamp(22px, 4.5vw, 36px); font-weight: 900; line-height: 1.15; margin-bottom: 16px; letter-spacing: -0.5px; }
+  .gate-hero h1 span { color: var(--gold-light); }
+  .gate-hero .subheadline { font-size: clamp(14px, 2.2vw, 16px); color: rgba(255,255,255,0.82); line-height: 1.65; max-width: 520px; margin: 0 auto 24px; }
+  .gate-hero .subheadline strong { color: var(--gold-light); font-weight: 700; }
+  .benefit-chips { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-bottom: 32px; }
+  .chip { background: rgba(255,255,255,0.12); border: 1.5px solid rgba(255,255,255,0.22); color: white; font-size: 13px; font-weight: 600; padding: 8px 18px; border-radius: 40px; backdrop-filter: blur(4px); white-space: nowrap; }
+  .gate-form-card { background: white; border-radius: 18px; box-shadow: 0 20px 60px rgba(0,0,0,0.30); padding: 36px 32px 32px; max-width: 580px; margin: 0 auto 40px; width: calc(100% - 32px); position: relative; z-index: 1; }
+  .gate-form-title { font-size: 15px; font-weight: 700; color: var(--navy); margin-bottom: 22px; text-align: center; display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .gate-form-title::before { content: ''; display: inline-block; width: 4px; height: 18px; background: var(--gold); border-radius: 2px; }
+  .gate-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 8px; }
+  @media (max-width: 520px) { .gate-form-grid { grid-template-columns: 1fr; } }
+  .gate-form-group { display: flex; flex-direction: column; gap: 6px; }
+  .gate-form-group.full { grid-column: 1 / -1; }
+  .gate-form-group label { font-size: 12.5px; font-weight: 600; color: var(--text); letter-spacing: 0.2px; }
+  .gate-form-group label .req { color: var(--gold); margin-left: 2px; }
+  .gate-input { width: 100%; padding: 11px 14px; border: 1.5px solid var(--grey-light); border-radius: 8px; font-size: 14.5px; color: var(--text); background: #fafbfc; transition: border-color 0.2s, box-shadow 0.2s; -webkit-appearance: none; appearance: none; }
+  .gate-input:focus { outline: none; border-color: var(--navy-light); box-shadow: 0 0 0 3px rgba(42,80,153,0.12); background: var(--white); }
+  .gate-input.error { border-color: var(--red); }
+  .gate-select { width: 100%; padding: 11px 36px 11px 14px; border: 1.5px solid var(--grey-light); border-radius: 8px; font-size: 14.5px; color: var(--text); background: #fafbfc url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%238a97a8' stroke-width='1.8' fill='none' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 14px center; transition: border-color 0.2s, box-shadow 0.2s; -webkit-appearance: none; appearance: none; cursor: pointer; }
+  .gate-select:focus { outline: none; border-color: var(--navy-light); box-shadow: 0 0 0 3px rgba(42,80,153,0.12); background-color: var(--white); }
+  .gate-select.error { border-color: var(--red); }
+  .btn-gate-submit { width: 100%; padding: 15px; background: linear-gradient(135deg, var(--gold) 0%, #e8b55a 100%); color: var(--navy-dark); border: none; border-radius: 9px; font-size: 16px; font-weight: 800; letter-spacing: 0.3px; cursor: pointer; margin-top: 20px; transition: transform 0.15s, box-shadow 0.15s; display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .btn-gate-submit:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(201,150,59,0.40); }
+  .btn-gate-submit:active { transform: translateY(0); }
+  .gate-privacy { text-align: center; font-size: 12px; color: var(--grey); margin-top: 12px; }
+
+  /* SENDING SCREEN */
+  #sending-screen { display: none; min-height: 100vh; background: linear-gradient(155deg, var(--navy-dark) 0%, var(--navy) 55%, var(--navy-light) 100%); align-items: center; justify-content: center; }
+  .sending-card { background: white; border-radius: 20px; padding: 48px 40px; max-width: 420px; width: calc(100% - 32px); text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,0.30); }
+  .spinner { width: 48px; height: 48px; border: 4px solid #E8EEF6; border-top: 4px solid #1B3A6B; border-radius: 50%; animation: spin 0.8s linear infinite; margin: 0 auto 24px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .sending-title { font-size: 18px; font-weight: 700; color: var(--navy); margin-bottom: 8px; }
+  .sending-sub { font-size: 14px; color: var(--text-light); }
+
+  /* EMAIL SENT SCREEN */
+  #email-sent-screen { display: none; min-height: 100vh; background: linear-gradient(155deg, var(--navy-dark) 0%, var(--navy) 55%, var(--navy-light) 100%); align-items: center; justify-content: center; }
+  .email-sent-card { background: white; border-radius: 20px; padding: 40px 32px; max-width: 480px; width: calc(100% - 32px); text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,0.30); }
+  .check-circle { width: 80px; height: 80px; background: #27AE60; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 24px; font-size: 36px; color: white; }
+  .email-sent-heading { font-size: 20px; font-weight: 800; color: var(--navy); margin-bottom: 6px; }
+  .email-sent-address { font-size: 18px; font-weight: 800; color: var(--gold); margin-bottom: 12px; word-break: break-all; }
+  .email-sent-subtitle { font-size: 14px; color: var(--text-light); line-height: 1.6; margin-bottom: 20px; }
+  .email-sent-info { background: #f5f7fa; border-radius: 10px; padding: 14px 16px; font-size: 13px; color: var(--text-light); line-height: 1.6; margin-bottom: 24px; text-align: left; }
+  .btn-access-calc { width: 100%; padding: 16px; background: linear-gradient(135deg, var(--gold) 0%, #e8b55a 100%); color: var(--navy-dark); border: none; border-radius: 9px; font-size: 16px; font-weight: 800; letter-spacing: 0.3px; cursor: pointer; transition: transform 0.15s, box-shadow 0.15s; }
+  .btn-access-calc:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(201,150,59,0.40); }
+  .btn-access-calc:active { transform: translateY(0); }
+  .email-sent-resend { margin-top: 14px; font-size: 13px; color: var(--grey); }
+  .email-sent-resend a { color: var(--gold); text-decoration: underline; cursor: pointer; }
+
+  /* CALC */
+  #calc-section { display: none; }
+  .welcome-bar { background: linear-gradient(135deg, var(--navy-dark), var(--navy)); color: white; padding: 14px 24px; text-align: center; font-size: 14.5px; font-weight: 600; line-height: 1.5; border-bottom: 3px solid var(--gold); }
+  .welcome-bar span { color: var(--gold-light); }
+  header { background: linear-gradient(135deg, var(--navy-dark) 0%, var(--navy) 60%, var(--navy-light) 100%); color: var(--white); padding: 0; position: relative; overflow: hidden; }
+  header::before { content: ''; position: absolute; top: -60px; right: -60px; width: 280px; height: 280px; background: rgba(201,150,59,0.12); border-radius: 50%; }
+  header::after { content: ''; position: absolute; bottom: -80px; left: -40px; width: 220px; height: 220px; background: rgba(255,255,255,0.04); border-radius: 50%; }
+  .header-inner { max-width: 900px; margin: 0 auto; padding: 40px 24px 36px; position: relative; z-index: 1; }
+  .brand-line { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
+  .brand-badge { background: var(--gold); color: var(--navy-dark); font-size: 11px; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase; padding: 4px 12px; border-radius: 20px; }
+  .brand-name { font-size: 13px; font-weight: 600; color: rgba(255,255,255,0.75); letter-spacing: 0.5px; }
+  header h1 { font-size: clamp(22px, 4vw, 34px); font-weight: 800; line-height: 1.2; margin-bottom: 10px; letter-spacing: -0.5px; }
+  header h1 span { color: var(--gold-light); }
+  header p { font-size: 15px; color: rgba(255,255,255,0.78); max-width: 580px; }
+  main { max-width: 900px; margin: 0 auto; padding: 32px 16px 60px; }
+  .card { background: var(--white); border-radius: var(--radius); box-shadow: var(--shadow); padding: 28px; margin-bottom: 24px; }
+  .card-title { font-size: 17px; font-weight: 700; color: var(--navy); margin-bottom: 20px; display: flex; align-items: center; gap: 8px; }
+  .card-title::before { content: ''; display: inline-block; width: 4px; height: 20px; background: var(--gold); border-radius: 2px; }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  @media (max-width: 580px) { .form-grid { grid-template-columns: 1fr; } }
+  .form-group { display: flex; flex-direction: column; gap: 7px; }
+  .form-group.full { grid-column: 1 / -1; }
+  label { font-size: 13px; font-weight: 600; color: var(--text); letter-spacing: 0.2px; }
+  label .req { color: var(--gold); margin-left: 2px; }
+  .input-wrap { position: relative; display: flex; align-items: center; }
+  .input-prefix { position: absolute; left: 14px; font-weight: 700; color: var(--grey); font-size: 14px; pointer-events: none; user-select: none; }
+  .input-suffix { position: absolute; right: 14px; font-weight: 600; color: var(--grey); font-size: 14px; pointer-events: none; user-select: none; }
+  input[type="number"], select { width: 100%; padding: 12px 14px; border: 1.5px solid var(--grey-light); border-radius: 8px; font-size: 15px; color: var(--text); background: #fafbfc; transition: border-color 0.2s, box-shadow 0.2s; -webkit-appearance: none; appearance: none; }
+  .has-prefix input { padding-left: 44px; }
+  .has-suffix input { padding-right: 40px; }
+  select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%238a97a8' stroke-width='1.8' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; padding-right: 36px; cursor: pointer; }
+  input:focus, select:focus { outline: none; border-color: var(--navy-light); box-shadow: 0 0 0 3px rgba(42,80,153,0.12); background: var(--white); }
+  .hint { font-size: 11.5px; color: var(--grey); margin-top: 2px; }
+  .btn-calc { width: 100%; padding: 16px; background: linear-gradient(135deg, var(--navy) 0%, var(--navy-light) 100%); color: var(--white); border: none; border-radius: 8px; font-size: 16px; font-weight: 700; letter-spacing: 0.3px; cursor: pointer; margin-top: 8px; transition: transform 0.15s, box-shadow 0.15s; display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .btn-calc:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(27,58,107,0.3); }
+  .btn-calc:active { transform: translateY(0); }
+  #results { display: none; }
+  .results-header { font-size: 13px; color: var(--text-light); margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--grey-light); }
+  .results-header strong { color: var(--text); }
+
+  /* TABS */
+  .scenario-tabs { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+  .scenario-tabs .tab { flex: 1; min-width: 160px; padding: 13px 20px; border-radius: 40px; font-size: 15px; font-weight: 700; cursor: pointer; border: 2px solid var(--navy); background: var(--white); color: var(--navy); transition: background 0.2s, color 0.2s, box-shadow 0.2s; text-align: center; }
+  .scenario-tabs .tab.active { background: var(--navy); color: var(--white); box-shadow: 0 4px 16px rgba(27,58,107,0.22); }
+  .scenario-tabs .tab:not(.active):hover { background: var(--grey-light); }
+  .tab-pane { display: none; }
+  .tab-pane.active { display: block; animation: fadeInPane 0.28s ease; }
+  @keyframes fadeInPane { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* REGIME CARDS */
+  .regime-cards { display: flex; flex-direction: column; gap: 14px; margin-bottom: 8px; }
+  .regime-card { border: 1.5px solid var(--grey-light); border-radius: var(--radius); padding: 22px 24px; background: var(--white); transition: box-shadow 0.2s; position: relative; }
+  .regime-card.winner { border-color: var(--green); background: var(--green-light); box-shadow: 0 4px 16px rgba(39,174,96,0.14); }
+  .regime-card.worst { border-color: #e8b0a8; background: var(--red-light); }
+  .regime-card.mid { border-color: #f0c060; background: var(--orange-light); }
+  .regime-card.unavailable { background: #f5f7fa; border-color: #d8dde6; opacity: 0.7; }
+  .regime-card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+  .regime-name-wrap { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .regime-name { font-size: 17px; font-weight: 800; color: var(--navy); }
+  .regime-card.unavailable .regime-name { color: var(--grey); }
+  .badge { font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 20px; letter-spacing: 0.5px; text-transform: uppercase; white-space: nowrap; }
+  .badge-winner { background: var(--green); color: white; }
+  .badge-mid { background: #fff3cd; color: #856404; border: 1px solid #f0c040; }
+  .badge-worst { background: var(--red); color: white; }
+  .badge-unavailable { background: #d8dde6; color: #6c757d; }
+  .badge-estimate { background: #ffc107; color: #5a3e00; border: 1px solid #f0a000; }
+  .regime-tax-display { text-align: right; flex-shrink: 0; }
+  .regime-tax-value { font-size: 24px; font-weight: 800; line-height: 1; display: block; }
+  .regime-card.winner .regime-tax-value { color: var(--green); }
+  .regime-card.worst .regime-tax-value { color: var(--red); }
+  .regime-card.mid .regime-tax-value { color: var(--orange); }
+  .regime-card:not(.winner):not(.worst):not(.mid):not(.unavailable) .regime-tax-value { color: var(--navy); }
+  .regime-card.unavailable .regime-tax-value { color: var(--grey); }
+  .regime-rate { font-size: 13px; font-weight: 600; color: var(--text-light); display: block; margin-top: 2px; }
+  .delta-badge { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 20px; margin-top: 4px; white-space: nowrap; }
+  .delta-up { background: #fdecea; color: var(--red); border: 1px solid #f5bbb8; }
+  .delta-down { background: var(--green-light); color: var(--green); border: 1px solid #a8dfc0; }
+  .delta-neutral { background: #f0f0f0; color: var(--grey); border: 1px solid #ddd; }
+  .bar-wrap { background: #eef0f4; border-radius: 4px; height: 8px; margin: 12px 0 10px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 4px; transition: width 0.8s cubic-bezier(0.4,0,0.2,1); }
+  .regime-card.winner .bar-fill { background: var(--green); }
+  .regime-card.worst .bar-fill { background: var(--red); }
+  .regime-card.mid .bar-fill { background: var(--orange); }
+  .regime-card:not(.winner):not(.worst):not(.mid):not(.unavailable) .bar-fill { background: var(--navy-light); }
+  .regime-card.unavailable .bar-fill { background: var(--grey); }
+  .regime-detail { font-size: 13px; color: var(--text-light); line-height: 1.5; }
+  .breakdown-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(0,0,0,0.06); }
+  .pill { display: inline-flex; flex-direction: column; background: rgba(0,0,0,0.04); border-radius: 8px; padding: 5px 10px; font-size: 11.5px; min-width: 100px; }
+  .pill-label { color: var(--grey); font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 1px; }
+  .pill-value { color: var(--text); font-size: 13px; font-weight: 700; }
+  .comparison-note { font-size: 12px; color: var(--text-light); text-align: center; padding: 8px 0 4px; }
+  .rank-num { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 50%; font-size: 12px; font-weight: 800; flex-shrink: 0; }
+  .rank-1 { background: var(--green); color: white; }
+  .rank-2 { background: var(--orange); color: white; }
+  .rank-3 { background: var(--red); color: white; }
+  .rank-na { background: var(--grey); color: white; }
+
+  /* COMPARATIVO */
+  .comparativo-section { background: var(--white); border-radius: var(--radius); box-shadow: var(--shadow); padding: 28px; margin-bottom: 24px; }
+  .comparativo-title { font-size: 17px; font-weight: 700; color: var(--navy); margin-bottom: 20px; display: flex; align-items: center; gap: 8px; }
+  .comparativo-title::before { content: ''; display: inline-block; width: 4px; height: 20px; background: var(--gold); border-radius: 2px; }
+  .comparativo-bars { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+  @media (max-width: 500px) { .comparativo-bars { grid-template-columns: 1fr; } }
+  .comp-bar-item { display: flex; flex-direction: column; gap: 6px; }
+  .comp-bar-label { font-size: 12px; font-weight: 700; color: var(--text-light); text-transform: uppercase; letter-spacing: 0.5px; }
+  .comp-bar-regime { font-size: 13px; font-weight: 700; color: var(--navy); margin-bottom: 2px; }
+  .comp-bar-track { background: #eef0f4; border-radius: 6px; height: 22px; position: relative; overflow: hidden; }
+  .comp-bar-fill { height: 100%; border-radius: 6px; transition: width 0.9s cubic-bezier(0.4,0,0.2,1); }
+  .comp-bar-fill.atual { background: linear-gradient(90deg, #2a5099, #1B3A6B); }
+  .comp-bar-fill.reforma { background: linear-gradient(90deg, #E74C3C, #c0392b); }
+  .comp-bar-fill.reforma.better { background: linear-gradient(90deg, #27AE60, #1a8a4a); }
+  .comp-bar-val { font-size: 14px; font-weight: 800; color: var(--text); margin-top: 3px; }
+  .comp-bar-pct { font-size: 11px; color: var(--text-light); font-weight: 600; }
+  .sector-alert { padding: 14px 18px; border-radius: 10px; font-size: 13.5px; line-height: 1.6; margin-top: 4px; }
+  .sector-alert.warning { background: #fff8e1; border-left: 4px solid #ffc107; color: #5a3e00; }
+  .sector-alert.info { background: #e8f4fd; border-left: 4px solid #3498db; color: #1a3a6b; }
+
+  /* TIMELINE */
+  .timeline-strip { background: var(--white); border-radius: var(--radius); box-shadow: var(--shadow); padding: 24px 28px 20px; margin-bottom: 24px; }
+  .timeline-title { font-size: 14px; font-weight: 700; color: var(--navy); margin-bottom: 20px; text-transform: uppercase; letter-spacing: 0.8px; }
+  .timeline-inner { display: flex; align-items: center; overflow-x: auto; padding-bottom: 4px; }
+  .milestone { display: flex; flex-direction: column; align-items: center; gap: 8px; flex-shrink: 0; min-width: 80px; }
+  .milestone .dot { width: 16px; height: 16px; border-radius: 50%; background: #ccd3e0; border: 3px solid #eef0f4; flex-shrink: 0; }
+  .milestone.completed .dot { background: var(--navy); border-color: rgba(27,58,107,0.2); }
+  .milestone.active .dot { background: var(--gold); border-color: rgba(201,150,59,0.25); width: 20px; height: 20px; animation: pulse-gold 1.8s infinite; }
+  @keyframes pulse-gold { 0% { box-shadow: 0 0 0 0 rgba(201,150,59,0.55); } 70% { box-shadow: 0 0 0 10px rgba(201,150,59,0); } 100% { box-shadow: 0 0 0 0 rgba(201,150,59,0); } }
+  .milestone .label { font-size: 12px; font-weight: 700; color: var(--text-light); text-align: center; line-height: 1.3; white-space: nowrap; }
+  .milestone.completed .label { color: var(--navy); }
+  .milestone.active .label { color: #b8861e; }
+  .milestone .label small { font-size: 10.5px; font-weight: 500; display: block; margin-top: 1px; }
+  .tl-line { flex: 1; height: 3px; background: #ccd3e0; min-width: 20px; max-width: 80px; margin-bottom: 24px; }
+  .tl-line.done { background: var(--navy); }
+
+  /* GUIDE DELIVERED CARD */
+  .guide-delivered-card { background: #FDF3DC; border: 2px solid #C9963B; border-radius: 12px; padding: 20px; margin-top: 24px; }
+
+  /* CTA */
+  .cta-box { background: linear-gradient(135deg, var(--navy-dark) 0%, var(--navy) 70%, var(--navy-light) 100%); border-radius: var(--radius); padding: 36px 32px; color: white; text-align: center; margin-bottom: 24px; position: relative; overflow: hidden; }
+  .cta-box::before { content: ''; position: absolute; top: -50px; right: -50px; width: 200px; height: 200px; background: rgba(201,150,59,0.10); border-radius: 50%; }
+  .cta-box::after { content: ''; position: absolute; bottom: -60px; left: -30px; width: 180px; height: 180px; background: rgba(255,255,255,0.04); border-radius: 50%; }
+  .cta-inner { position: relative; z-index: 1; }
+  .cta-box h2 { font-size: clamp(18px, 3vw, 24px); font-weight: 800; margin-bottom: 12px; line-height: 1.2; }
+  .cta-box h2 span { color: var(--gold-light); }
+  .cta-box p { font-size: 14px; color: rgba(255,255,255,0.82); max-width: 560px; margin: 0 auto 24px; line-height: 1.6; }
+  .btn-cta { display: inline-flex; align-items: center; gap: 8px; background: var(--gold); color: var(--navy-dark); text-decoration: none; padding: 14px 28px; border-radius: 8px; font-size: 15px; font-weight: 800; transition: background 0.2s, transform 0.15s, box-shadow 0.15s; }
+  .btn-cta:hover { background: var(--gold-light); transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,0,0,0.25); }
+  .disclaimer-box { background: var(--white); border-radius: var(--radius); box-shadow: var(--shadow); padding: 18px 24px; margin-bottom: 24px; font-size: 12px; color: var(--text-light); line-height: 1.6; border-left: 4px solid var(--grey-light); }
+  .disclaimer-box strong { color: var(--navy); font-size: 13px; }
+  footer { text-align: center; padding: 20px 16px 10px; font-size: 12.5px; color: var(--text-light); border-top: 1px solid var(--grey-light); max-width: 900px; margin: 0 auto; }
+  footer strong { color: var(--navy); }
+  @media (max-width: 480px) {
+    .card, .comparativo-section, .timeline-strip { padding: 20px 16px; }
+    .regime-card { padding: 18px 16px; }
+    .regime-tax-value { font-size: 20px; }
+    .cta-box { padding: 28px 20px; }
+    .gate-form-card { padding: 24px 18px 20px; }
+    .scenario-tabs .tab { font-size: 13px; padding: 11px 14px; }
+    .sending-card, .email-sent-card { padding: 32px 20px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- RETURNING USER BAR (shown on returning visits, hidden by default) -->
+<div id="returning-bar">
+  👋 Bem-vindo(a) de volta, <strong id="returning-nome"></strong>!
+  O guia foi enviado para <span id="returning-email" style="color:#C9963B;"></span>.
+  &nbsp;&nbsp;
+  <a href="#" onclick="clearRegistration(); return false;" style="color:#aaa; font-size:12px; text-decoration:underline;">Não é você?</a>
+</div>
+
+<!-- GATE SECTION -->
+<div id="gate-section">
+  <div class="gate-header">
+    <div class="gate-brand-line">
+      <span class="gate-brand-badge">MBA USP/Esalq</span>
+      <span class="gate-brand-name">Gestão Tributária</span>
+    </div>
+  </div>
+  <div class="gate-hero">
+    <h1>Qual regime tributário gera<br><span>menos impostos</span> para sua empresa?</h1>
+    <p class="subheadline">
+      Preencha seus dados e acesse gratuitamente a Calculadora Tributária e receba no seu e-mail o guia completo
+      <strong>"O Novo Mapa Tributário das Empresas Brasileiras"</strong>, do professor Alexandre Naoki Nishioka
+    </p>
+    <div class="benefit-chips">
+      <span class="chip">⚡ Resultado em 30 segundos</span>
+      <span class="chip">📘 Guia completo incluso</span>
+    </div>
+  </div>
+  <div class="gate-form-card">
+    <div class="gate-form-title">Seus dados de acesso</div>
+    <form id="gate-form" novalidate>
+      <div class="gate-form-grid">
+        <div class="gate-form-group full">
+          <label for="gate-nome">Nome completo <span class="req">*</span></label>
+          <input type="text" id="gate-nome" class="gate-input" placeholder="Seu nome completo" autocomplete="name">
+        </div>
+        <div class="gate-form-group">
+          <label for="gate-email">E-mail profissional <span class="req">*</span></label>
+          <input type="email" id="gate-email" class="gate-input" placeholder="seu@email.com" autocomplete="email">
+        </div>
+        <div class="gate-form-group">
+          <label for="gate-telefone">Telefone / WhatsApp <span class="req">*</span></label>
+          <input type="tel" id="gate-telefone" class="gate-input" placeholder="(11) 99999-9999" autocomplete="tel">
+        </div>
+        <div class="gate-form-group full">
+          <label for="gate-setor">Setor da empresa <span class="req">*</span></label>
+          <select id="gate-setor" class="gate-select">
+            <option value="" disabled selected>Selecione o setor</option>
+            <option value="comercio">Comércio</option>
+            <option value="industria">Indústria</option>
+            <option value="servicos">Serviços</option>
+          </select>
+        </div>
+      </div>
+      <button type="submit" class="btn-gate-submit">Acessar Gratuitamente →</button>
+      <p class="gate-privacy">🔒 Seus dados estão seguros. Não fazemos spam.</p>
+    </form>
+  </div>
+</div>
+
+<!-- SENDING SCREEN -->
+<div id="sending-screen" style="display:none; min-height:100vh; background:linear-gradient(155deg,#122a52 0%,#1B3A6B 55%,#2a5099 100%); align-items:center; justify-content:center;">
+  <div class="sending-card">
+    <div class="spinner"></div>
+    <div class="sending-title">Enviando seu acesso...</div>
+    <div class="sending-sub">Aguarde um instante</div>
+  </div>
+</div>
+
+<!-- EMAIL SENT SCREEN -->
+<div id="email-sent-screen" style="display:none; min-height:100vh; background:linear-gradient(155deg,#122a52 0%,#1B3A6B 55%,#2a5099 100%); align-items:center; justify-content:center;">
+  <div class="email-sent-card">
+    <div class="check-circle">✓</div>
+    <div class="email-sent-heading">Guia enviado para</div>
+    <div class="email-sent-address" id="email-sent-address"></div>
+    <div class="email-sent-subtitle">
+      Verifique sua caixa de entrada —<br>
+      o guia <strong>O Novo Mapa Tributário das Empresas Brasileiras</strong><br>
+      está chegando.
+    </div>
+    <div class="email-sent-info">
+      💡 Não encontrou o e-mail? Verifique a pasta de spam ou lixo eletrônico.
+    </div>
+    <button class="btn-access-calc" onclick="handleAccessCalcClick()">
+      Acessar a Calculadora Agora →
+    </button>
+    <div class="email-sent-resend">
+      <a href="#" onclick="resendEmail(event); return false;">Reenviar e-mail</a>
+    </div>
+  </div>
+</div>
+
+<!-- CALCULATOR SECTION -->
+<div id="calc-section">
+  <div class="welcome-bar" id="welcome-bar">
+    Bem-vindo(a)! Aqui está sua calculadora. Preencha os dados abaixo para calcular. 👇
+  </div>
+  <header>
+    <div class="header-inner">
+      <div class="brand-line">
+        <span class="brand-badge">MBA USP/Esalq</span>
+        <span class="brand-name">Gestão Tributária</span>
+      </div>
+      <h1>Calculadora de <span>Regime Tributário</span></h1>
+      <p>Compare Simples Nacional, Lucro Presumido e Lucro Real — hoje e com a Reforma Tributária de 2029.</p>
+    </div>
+  </header>
+  <main>
+    <div class="card">
+      <div class="card-title">Dados da Empresa</div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="setor">Setor de Atividade <span class="req">*</span></label>
+          <select id="setor">
+            <option value="" disabled selected>Selecione o setor</option>
+            <option value="comercio">Comércio</option>
+            <option value="industria">Indústria</option>
+            <option value="servicos">Serviços</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="faturamento">Faturamento Anual <span class="req">*</span></label>
+          <div class="input-wrap has-prefix">
+            <span class="input-prefix">R$</span>
+            <input type="number" id="faturamento" placeholder="ex: 1200000" min="1" step="1000">
+          </div>
+          <span class="hint">Informe o faturamento bruto anual estimado</span>
+        </div>
+        <div class="form-group full">
+          <label for="margem">Margem de Lucro Estimada <span class="req">*</span></label>
+          <div class="input-wrap has-suffix" style="max-width:260px">
+            <input type="number" id="margem" placeholder="ex: 15" min="0.1" max="100" step="0.1">
+            <span class="input-suffix">%</span>
+          </div>
+          <span class="hint">Lucro líquido ÷ faturamento × 100. Necessário para o cálculo do Lucro Real.</span>
+        </div>
+      </div>
+      <button class="btn-calc" onclick="calcular()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="18" rx="2"/><path d="M8 7h8M8 11h5M8 15h3"/></svg>
+        Calcular Regime Tributário
+      </button>
+    </div>
+
+    <div id="results">
+      <div class="card">
+        <div class="card-title">Comparação de Regimes Tributários</div>
+        <div class="results-header" id="results-header"></div>
+        <div class="scenario-tabs">
+          <button class="tab active" onclick="showTab('atual')">📊 Hoje (2026)</button>
+          <button class="tab" onclick="showTab('reforma')">🔄 Com a Reforma (2029+)</button>
+        </div>
+        <div class="tab-pane active" id="pane-atual">
+          <div class="regime-cards" id="regime-cards-atual"></div>
+        </div>
+        <div class="tab-pane" id="pane-reforma">
+          <div class="regime-cards" id="regime-cards-reforma"></div>
+        </div>
+        <div class="comparison-note">* Estimativas educacionais baseadas em projeções públicas. Veja aviso legal abaixo.</div>
+      </div>
+
+      <div class="comparativo-section" id="comparativo-section">
+        <div class="comparativo-title">⚖️ Comparativo: Tributos sobre Consumo</div>
+        <div class="comparativo-bars" id="comparativo-bars"></div>
+        <div id="sector-alert-box"></div>
+      </div>
+
+      <div class="timeline-strip">
+        <div class="timeline-title">📅 Cronograma da Reforma Tributária</div>
+        <div class="timeline-inner">
+          <div class="milestone completed">
+            <div class="dot"></div>
+            <div class="label">2023<br><small>EC 132/2023</small></div>
+          </div>
+          <div class="tl-line done"></div>
+          <div class="milestone active">
+            <div class="dot"></div>
+            <div class="label">2026<br><small>Fase de testes</small></div>
+          </div>
+          <div class="tl-line"></div>
+          <div class="milestone">
+            <div class="dot"></div>
+            <div class="label">2027<br><small>CBS vigora</small></div>
+          </div>
+          <div class="tl-line"></div>
+          <div class="milestone">
+            <div class="dot"></div>
+            <div class="label">2029–32<br><small>Transição</small></div>
+          </div>
+          <div class="tl-line"></div>
+          <div class="milestone">
+            <div class="dot"></div>
+            <div class="label">2033<br><small>IBS pleno</small></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- GUIDE DELIVERED CARD (replaces old download button) -->
+      <div class="guide-delivered-card">
+        <div style="display:flex; align-items:flex-start; gap:16px;">
+          <div style="font-size:36px;">📧</div>
+          <div style="flex:1;">
+            <div style="font-weight:700; color:#1B3A6B; font-size:16px; margin-bottom:6px;">
+              Guia enviado para o seu e-mail
+            </div>
+            <div style="font-size:14px; color:#555; margin-bottom:12px;">
+              <strong id="results-email-display"></strong> —
+              O Novo Mapa Tributário das Empresas Brasileiras
+            </div>
+            <div style="font-size:13px; color:#888;">
+              Não recebeu? <a href="#" onclick="resendEmail(event); return false;" style="color:#C9963B; text-decoration:underline;">Clique para reenviar</a>
+            </div>
+          </div>
+          <div style="margin-left:auto; color:#27AE60; font-size:24px; font-weight:700;">✓</div>
+        </div>
+      </div>
+
+      <div class="cta-box" style="margin-top:24px;">
+        <div class="cta-inner">
+          <h2>Domine o <span>Novo Cenário Tributário</span></h2>
+          <p>Com a Reforma Tributária em curso, fiscalização em níveis recordes e legislação em constante mudança, nunca foi tão estratégico ter formação especializada em gestão tributária.</p>
+          <a href="https://mbauspesalq.com/cursos/mba-em-gestao-tributaria" target="_blank" rel="noopener" class="btn-cta">
+            Conheça o MBA em Gestão Tributária USP/Esalq
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+          </a>
+        </div>
+      </div>
+
+      <div class="disclaimer-box">
+        <strong>⚠️ Aviso Legal</strong><br>
+        Esta calculadora fornece estimativas educacionais com base em projeções públicas. As alíquotas reais do IBS e CBS ainda não foram definidas. A alíquota de 26,5% é projeção baseada em estudos do IBRE/FGV. Os valores de ICMS/ISS são estimativas médias e variam por estado e município. As alíquotas do Simples Nacional serão recalibradas para o novo sistema. Consulte um especialista em gestão tributária para análise específica da sua empresa.
+      </div>
+    </div>
+  </main>
+  <footer>
+    <p><strong>MBA USP/Esalq — Gestão Tributária</strong> | Material educativo, não constitui aconselhamento jurídico ou fiscal.</p>
+  </footer>
+</div>
+
+<script>
+/* ─────────────────────────────────────────────────────────────────
+   CONFIGURAÇÃO DO WEBHOOK DE CRM
+
+   Cole aqui a URL do webhook do seu CRM (RD Station, HubSpot, ActiveCampaign, etc.)
+
+   RD Station:
+     → Acesse Configurações → Integrações → Webhooks → Criar Webhook
+     → Evento: "Conversão" | Cole a URL gerada aqui
+
+   HubSpot:
+     → Workflows → Criar Workflow → Webhook (POST) → Cole a URL
+
+   ActiveCampaign:
+     → Automations → Webhooks → Cole a URL aqui
+
+   Zapier / Make (recomendado para evitar CORS):
+     → Crie um "Catch Hook" no Zapier/Make → Cole a URL aqui
+     → Configure para passar os dados ao seu CRM e disparar o e-mail
+   ───────────────────────────────────────────────────────────────── */
+var WEBHOOK_URL = ''; // ← Cole aqui a URL do webhook do seu CRM
+
+/* Nome do evento/conversão para o CRM (usado como tag/origem do lead) */
+var LEAD_SOURCE = 'Calculadora Tributária — MBA USP/Esalq';
+
+/* Chave de armazenamento local (não precisa alterar) */
+var STORAGE_KEY = 'mba_tributario_lead_v1';
+
+// ── APP STATE ──────────────────────────────────────────────────────────────────
+var appState = 'gate'; // 'gate' | 'sending' | 'email_sent' | 'calculator' | 'results'
+
+// ── LOCALSTORAGE ──────────────────────────────────────────────────────────────
+function checkReturningUser() {
+  try {
+    var saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    if (saved && saved.registered === true && saved.nome && saved.email) {
+      return saved; // { nome, email, telefone, setor, registeredAt }
+    }
+  } catch(e) {}
+  return null;
+}
+
+function clearRegistration() {
+  localStorage.removeItem(STORAGE_KEY);
+  location.reload();
+}
+
+// ── WEBHOOK ───────────────────────────────────────────────────────────────────
+function sendToWebhook(data) {
+  if (!WEBHOOK_URL) return Promise.resolve(true); // No webhook configured — skip silently
+
+  var timeout = new Promise(function(resolve) { setTimeout(function() { resolve(false); }, 8000); });
+
+  var request = fetch(WEBHOOK_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      nome: data.nome,
+      email: data.email,
+      telefone: data.telefone,
+      setor: data.setor,
+      origem: LEAD_SOURCE,
+      data_cadastro: new Date().toISOString(),
+      pagina: window.location.href,
+      utm_source: new URLSearchParams(window.location.search).get('utm_source') || '',
+      utm_medium: new URLSearchParams(window.location.search).get('utm_medium') || '',
+      utm_campaign: new URLSearchParams(window.location.search).get('utm_campaign') || ''
+    })
+  }).then(function() {
+    return true;
+  }).catch(function(err) {
+    // Webhook failed (CORS, network, etc.) — still continue, lead saved in localStorage
+    console.warn('Webhook error:', err);
+    return false;
+  });
+
+  return Promise.race([request, timeout]);
+}
+
+// ── SCREEN MANAGEMENT ─────────────────────────────────────────────────────────
+function hideAllScreens() {
+  document.getElementById('gate-section').style.display = 'none';
+  document.getElementById('sending-screen').style.display = 'none';
+  document.getElementById('email-sent-screen').style.display = 'none';
+  document.getElementById('calc-section').style.display = 'none';
+}
+
+function showSendingState() {
+  appState = 'sending';
+  hideAllScreens();
+  var el = document.getElementById('sending-screen');
+  el.style.display = 'flex';
+}
+
+function showEmailSentScreen(nome, email, setor) {
+  appState = 'email_sent';
+  hideAllScreens();
+  document.getElementById('email-sent-address').textContent = email;
+  var el = document.getElementById('email-sent-screen');
+  el.style.display = 'flex';
+  setTimeout(function() { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 80);
+}
+
+function handleAccessCalcClick() {
+  if (window.leadData) {
+    showCalculator(window.leadData);
+  }
+}
+
+function showCalculator(leadData) {
+  appState = 'calculator';
+  hideAllScreens();
+
+  // Pre-fill setor from leadData
+  if (leadData && leadData.setor) {
+    document.getElementById('setor').value = leadData.setor;
+  }
+
+  // Update welcome bar with personalized message
+  var firstName = leadData && leadData.nome ? leadData.nome.split(' ')[0] : '';
+  if (firstName) {
+    document.getElementById('welcome-bar').innerHTML = 'Olá, <span>' + firstName + '!</span> Aqui está sua calculadora. Após calcular, veja a confirmação do guia abaixo. 👇';
+  }
+
+  document.getElementById('calc-section').style.display = 'block';
+  setTimeout(function() { document.getElementById('calc-section').scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 80);
+}
+
+// ── GATE FORM SUBMIT ──────────────────────────────────────────────────────────
+document.getElementById('gate-form').addEventListener('submit', function(e) {
+  e.preventDefault();
+
+  var nome     = document.getElementById('gate-nome').value.trim();
+  var email    = document.getElementById('gate-email').value.trim();
+  var telefone = document.getElementById('gate-telefone').value.trim();
+  var setor    = document.getElementById('gate-setor').value;
+
+  // Clear previous errors
+  ['gate-nome','gate-email','gate-telefone','gate-setor'].forEach(function(id) {
+    document.getElementById(id).classList.remove('error');
+  });
+
+  var valid = true;
+  if (!nome)   { document.getElementById('gate-nome').classList.add('error'); valid = false; }
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { document.getElementById('gate-email').classList.add('error'); valid = false; }
+  if (!telefone) { document.getElementById('gate-telefone').classList.add('error'); valid = false; }
+  if (!setor)  { document.getElementById('gate-setor').classList.add('error'); valid = false; }
+
+  if (!valid) {
+    var card = document.querySelector('.gate-form-card');
+    card.style.transition = 'transform 0.07s';
+    var count = 0;
+    var shake = setInterval(function() {
+      card.style.transform = count % 2 === 0 ? 'translateX(-5px)' : 'translateX(5px)';
+      count++;
+      if (count > 5) { clearInterval(shake); card.style.transform = ''; }
+    }, 70);
+    return;
+  }
+
+  // Save lead data globally
+  window.leadData = { nome: nome, email: email, telefone: telefone, setor: setor };
+
+  // Show sending state
+  showSendingState();
+
+  // Call webhook, then show email sent screen regardless of result
+  sendToWebhook(window.leadData).then(function() {
+    // Save to localStorage regardless of webhook result
+    try {
+      var record = {
+        registered: true,
+        nome: nome,
+        email: email,
+        telefone: telefone,
+        setor: setor,
+        registeredAt: new Date().toISOString()
+      };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(record));
+    } catch(e) {}
+
+    // Show email confirmation screen
+    showEmailSentScreen(nome, email, setor);
+  });
+});
+
+// ── RESEND EMAIL ──────────────────────────────────────────────────────────────
+function resendEmail(event) {
+  if (!window.leadData) return;
+  var btn = event && event.target ? event.target : null;
+  if (btn) { btn.textContent = 'Reenviando...'; btn.style.pointerEvents = 'none'; }
+  sendToWebhook(window.leadData).then(function() {
+    if (btn) { btn.textContent = 'E-mail reenviado ✓'; btn.style.color = '#27AE60'; }
+  });
+}
+
+// ── PAGE LOAD: CHECK RETURNING USER ──────────────────────────────────────────
+(function() {
+  // Preview mode: ?preview=email_sent | calculator | results
+  var previewParam = new URLSearchParams(window.location.search).get('preview');
+  if (previewParam) {
+    var demo = { nome: 'Maria Silva', email: 'maria@empresa.com.br', telefone: '(11) 99999-9999', setor: 'servicos' };
+    window.leadData = demo;
+    if (previewParam === 'email_sent') {
+      showEmailSentScreen(demo.nome, demo.email, demo.setor);
+      return;
+    }
+    if (previewParam === 'calculator' || previewParam === 'results') {
+      showCalculator(demo);
+      return;
+    }
+  }
+
+  var saved = checkReturningUser();
+  if (saved) {
+    // Populate returning bar
+    document.getElementById('returning-nome').textContent = saved.nome.split(' ')[0];
+    document.getElementById('returning-email').textContent = saved.email;
+    document.getElementById('returning-bar').style.display = 'block';
+
+    // Set global lead data
+    window.leadData = saved;
+
+    // Skip gate, go directly to calculator
+    showCalculator(saved);
+  }
+})();
+
+// ── TABS ──────────────────────────────────────────────────────────────────────
+function showTab(tabName) {
+  var tabs = document.querySelectorAll('.scenario-tabs .tab');
+  tabs.forEach(function(t, i) {
+    t.classList.toggle('active', (i === 0 && tabName === 'atual') || (i === 1 && tabName === 'reforma'));
+  });
+  document.querySelectorAll('.tab-pane').forEach(function(p) { p.classList.remove('active'); });
+  var pane = document.getElementById('pane-' + tabName);
+  if (pane) pane.classList.add('active');
+}
+
+// ── CONSTANTS ─────────────────────────────────────────────────────────────────
+var SIMPLES_ANEXOS = {
+  comercio: [{limite:180000,aliq:0.040},{limite:360000,aliq:0.073},{limite:720000,aliq:0.095},{limite:1800000,aliq:0.107},{limite:3600000,aliq:0.143},{limite:4800000,aliq:0.190}],
+  industria:[{limite:180000,aliq:0.045},{limite:360000,aliq:0.078},{limite:720000,aliq:0.100},{limite:1800000,aliq:0.112},{limite:3600000,aliq:0.147},{limite:4800000,aliq:0.300}],
+  servicos: [{limite:180000,aliq:0.060},{limite:360000,aliq:0.112},{limite:720000,aliq:0.135},{limite:1800000,aliq:0.160},{limite:3600000,aliq:0.210},{limite:4800000,aliq:0.330}]
+};
+var PRESUNCAO        = {comercio:0.08, industria:0.08, servicos:0.32};
+var ICMS_ISS         = {comercio:0.040,industria:0.035,servicos:0.035};
+var IBS_CBS_NOMINAL  = 0.265;
+var VALOR_ADICIONADO = {comercio:0.35,industria:0.45,servicos:0.75};
+var ICMS_ISS_PCT_DAS = {comercio:0.30,industria:0.35,servicos:0.30};
+
+function BRL(v){ return v.toLocaleString('pt-BR',{style:'currency',currency:'BRL',minimumFractionDigits:0,maximumFractionDigits:0}); }
+function PCT(v){ return (v*100).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:2})+'%'; }
+
+function getSimplesBracket(setor,fat){
+  var tabela = SIMPLES_ANEXOS[setor]; var aliq = tabela[tabela.length-1].aliq;
+  for(var i=0;i<tabela.length;i++){ if(fat<=tabela[i].limite){aliq=tabela[i].aliq;break;} }
+  return aliq;
+}
+
+// ── CENÁRIO ATUAL (2026) ──────────────────────────────────────────────────────
+function calcSimplesAtual(setor,fat){
+  if(fat>4800000) return {available:false};
+  var aliq=getSimplesBracket(setor,fat); var total=fat*aliq;
+  return {available:true,total:total,aliq:aliq,
+    pillGroups:[{label:'DAS (unificado)',value:total}],
+    desc:'Alíquota unificada DAS — '+(setor==='comercio'?'Anexo I':setor==='industria'?'Anexo II':'Anexo III')+'. Inclui ICMS/ISS.'};
+}
+function calcPresumidoAtual(setor,fat){
+  var p=PRESUNCAO[setor]; var lp=fat*p;
+  var irpj=lp*0.15; var irpjAd=Math.max(0,lp-240000)*0.10; var csll=lp*0.09;
+  var pis=fat*0.0065; var cofins=fat*0.03; var icmsIss=fat*ICMS_ISS[setor];
+  var total=irpj+irpjAd+csll+pis+cofins+icmsIss;
+  return {available:true,total:total,
+    pillGroups:[{label:'IRPJ + CSLL',value:irpj+irpjAd+csll},{label:'PIS/COFINS',value:pis+cofins},{label:'ICMS/ISS est.',value:icmsIss}],
+    desc:'Base presumida: '+PCT(p)+' do faturamento. IRPJ + CSLL sobre lucro presumido + PIS/COFINS cumulativo + estimativa ICMS/ISS.'};
+}
+function calcRealAtual(setor,fat,margem){
+  var lr=fat*(margem/100);
+  var irpj=lr*0.15; var irpjAd=Math.max(0,lr-240000)*0.10; var csll=lr*0.09;
+  var pis=fat*0.0165*0.6; var cofins=fat*0.076*0.6; var icmsIss=fat*ICMS_ISS[setor];
+  var total=irpj+irpjAd+csll+pis+cofins+icmsIss;
+  return {available:true,total:total,
+    pillGroups:[{label:'IRPJ + CSLL',value:irpj+irpjAd+csll},{label:'PIS/COFINS',value:pis+cofins},{label:'ICMS/ISS est.',value:icmsIss}],
+    desc:'Tributação sobre lucro efetivo ('+margem.toFixed(1)+'% margem = '+BRL(lr)+'). PIS/COFINS não-cumulativo c/ 60% efetividade + estimativa ICMS/ISS.'};
+}
+
+// ── CENÁRIO REFORMA (2029+) ───────────────────────────────────────────────────
+function calcSimplesReforma(setor,fat){
+  if(fat>4800000) return {available:false};
+  var aliq=getSimplesBracket(setor,fat);
+  var dasR=aliq*(1-ICMS_ISS_PCT_DAS[setor]); var ibsCbs=fat*IBS_CBS_NOMINAL*VALOR_ADICIONADO[setor];
+  var total=fat*dasR+ibsCbs;
+  return {available:true,total:total,estimate:true,
+    pillGroups:[{label:'DAS s/ ICMS/ISS',value:fat*dasR},{label:'IBS+CBS',value:ibsCbs}],
+    desc:'DAS recalibrado (sem ICMS/ISS) + IBS+CBS estimado a '+PCT(IBS_CBS_NOMINAL*VALOR_ADICIONADO[setor])+' da receita. Taxas do Simples ainda em revisão.'};
+}
+function calcPresumidoReforma(setor,fat){
+  var p=PRESUNCAO[setor]; var lp=fat*p;
+  var irpj=lp*0.15; var irpjAd=Math.max(0,lp-240000)*0.10; var csll=lp*0.09;
+  var ibsCbs=fat*IBS_CBS_NOMINAL*VALOR_ADICIONADO[setor]; var total=irpj+irpjAd+csll+ibsCbs;
+  return {available:true,total:total,
+    pillGroups:[{label:'IRPJ + CSLL',value:irpj+irpjAd+csll},{label:'IBS+CBS',value:ibsCbs}],
+    desc:'Base presumida: '+PCT(p)+'. PIS/COFINS e ICMS/ISS substituídos por IBS+CBS não-cumulativo ('+PCT(IBS_CBS_NOMINAL*VALOR_ADICIONADO[setor])+' da receita).'};
+}
+function calcRealReforma(setor,fat,margem){
+  var lr=fat*(margem/100);
+  var irpj=lr*0.15; var irpjAd=Math.max(0,lr-240000)*0.10; var csll=lr*0.09;
+  var ibsCbs=fat*IBS_CBS_NOMINAL*VALOR_ADICIONADO[setor]; var total=irpj+irpjAd+csll+ibsCbs;
+  return {available:true,total:total,
+    pillGroups:[{label:'IRPJ + CSLL',value:irpj+irpjAd+csll},{label:'IBS+CBS',value:ibsCbs}],
+    desc:'Tributação sobre lucro efetivo ('+margem.toFixed(1)+'%). PIS/COFINS e ICMS/ISS substituídos por IBS+CBS não-cumulativo ('+PCT(IBS_CBS_NOMINAL*VALOR_ADICIONADO[setor])+' da receita).'};
+}
+
+// ── BUILD CARDS HTML ──────────────────────────────────────────────────────────
+function buildCards(regimes, showDelta, atualRegimes){
+  var available=regimes.filter(function(r){return r.available;}).sort(function(a,b){return a.total-b.total;});
+  var unavailable=regimes.filter(function(r){return !r.available;});
+  var sorted=available.concat(unavailable);
+  var maxTax=available.length>0?Math.max.apply(null,available.map(function(r){return r.total;})):1;
+  var html='';
+  sorted.forEach(function(r){
+    var rankInAvail=available.indexOf(r);
+    var cardClass='regime-card'; var badge=''; var rankNumHtml='';
+    if(!r.available){
+      cardClass+=' unavailable'; badge='<span class="badge badge-unavailable">Indisponível</span>'; rankNumHtml='<span class="rank-num rank-na">—</span>';
+    } else if(rankInAvail===0){
+      cardClass+=' winner'; badge='<span class="badge badge-winner">✓ Mais Vantajoso</span>'; rankNumHtml='<span class="rank-num rank-1">1°</span>';
+    } else if(rankInAvail===available.length-1&&available.length>1){
+      cardClass+=' worst'; badge='<span class="badge badge-worst">Maior Carga</span>'; rankNumHtml='<span class="rank-num rank-3">'+(rankInAvail+1)+'°</span>';
+    } else {
+      cardClass+=' mid'; badge='<span class="badge badge-mid">Intermediário</span>'; rankNumHtml='<span class="rank-num rank-2">2°</span>';
+    }
+    if(r.estimate) badge+=' <span class="badge badge-estimate">⚠️ Estimativa</span>';
+    var barWidth=r.available?((r.total/maxTax)*100).toFixed(1):'0';
+    var effectiveRate=r.available?PCT(r.total/r.fat):'—';
+    var taxDisplay=r.available?BRL(r.total):'Indisponível';
+    var taxSubtext=r.available?(effectiveRate+' do faturamento'):'acima do limite legal';
+    var deltaBadgeHtml='';
+    if(showDelta&&r.available&&atualRegimes){
+      var atualR=null; for(var j=0;j<atualRegimes.length;j++){ if(atualRegimes[j].id===r.id){atualR=atualRegimes[j];break;} }
+      if(atualR&&atualR.available){
+        var diff=r.total-atualR.total; var pctC=diff/atualR.total;
+        if(Math.abs(diff)<1){ deltaBadgeHtml='<span class="delta-badge delta-neutral">≈ Sem alteração</span>'; }
+        else if(diff>0){ deltaBadgeHtml='<span class="delta-badge delta-up">↑ +'+BRL(diff)+' (+'+PCT(Math.abs(pctC))+')</span>'; }
+        else { deltaBadgeHtml='<span class="delta-badge delta-down">↓ -'+BRL(Math.abs(diff))+' (-'+PCT(Math.abs(pctC))+')</span>'; }
+      }
+    }
+    var pillsHtml='';
+    if(r.available&&r.pillGroups&&r.pillGroups.length){
+      pillsHtml='<div class="breakdown-pills">';
+      r.pillGroups.forEach(function(pg){ if(pg.value>0) pillsHtml+='<div class="pill"><span class="pill-label">'+pg.label+'</span><span class="pill-value">'+BRL(pg.value)+'</span></div>'; });
+      pillsHtml+='</div>';
+    }
+    html+='<div class="'+cardClass+'"><div class="regime-card-top"><div class="regime-name-wrap">'+rankNumHtml+'<span class="regime-name">'+r.nome+'</span>'+badge+'</div><div class="regime-tax-display"><span class="regime-tax-value">'+taxDisplay+'</span><span class="regime-rate">'+taxSubtext+'</span>'+deltaBadgeHtml+'</div></div><div class="bar-wrap"><div class="bar-fill" style="width:'+barWidth+'%"></div></div><div class="regime-detail">'+r.desc+pillsHtml+'</div></div>';
+  });
+  return html;
+}
+
+// ── COMPARATIVO ───────────────────────────────────────────────────────────────
+function buildComparativo(setor,fat,atualRegimes,reformaRegimes){
+  var bestAtual=atualRegimes.filter(function(r){return r.available;}).sort(function(a,b){return a.total-b.total;})[0];
+  var bestReforma=reformaRegimes.filter(function(r){return r.available;}).sort(function(a,b){return a.total-b.total;})[0];
+  if(!bestAtual||!bestReforma) return;
+  var consumAtual, consumReforma;
+  if(bestAtual.id==='simples'){
+    consumAtual=bestAtual.total;
+  } else {
+    var icmsIssPortion=fat*ICMS_ISS[setor];
+    var pisCofinsAtual=null; for(var i=0;i<bestAtual.pillGroups.length;i++){ if(bestAtual.pillGroups[i].label==='PIS/COFINS'){pisCofinsAtual=bestAtual.pillGroups[i];break;} }
+    consumAtual=(pisCofinsAtual?pisCofinsAtual.value:0)+icmsIssPortion;
+  }
+  if(bestReforma.id==='simples'){
+    var ibsCbsPill=null; for(var i=0;i<bestReforma.pillGroups.length;i++){ if(bestReforma.pillGroups[i].label==='IBS+CBS'){ibsCbsPill=bestReforma.pillGroups[i];break;} }
+    consumReforma=ibsCbsPill?ibsCbsPill.value:0;
+  } else {
+    var ibsCbsPill2=null; for(var i=0;i<bestReforma.pillGroups.length;i++){ if(bestReforma.pillGroups[i].label==='IBS+CBS'){ibsCbsPill2=bestReforma.pillGroups[i];break;} }
+    consumReforma=ibsCbsPill2?ibsCbsPill2.value:0;
+  }
+  var maxC=Math.max(consumAtual,consumReforma);
+  var atualWidth=maxC>0?((consumAtual/maxC)*100).toFixed(1):'50';
+  var reformaWidth=maxC>0?((consumReforma/maxC)*100).toFixed(1):'50';
+  var isBetter=consumReforma<consumAtual;
+  var nomeMap={simples:'Simples Nacional',presumido:'Lucro Presumido',real:'Lucro Real'};
+  document.getElementById('comparativo-bars').innerHTML=
+    '<div class="comp-bar-item"><div class="comp-bar-label">Hoje (2026)</div><div class="comp-bar-regime">'+nomeMap[bestAtual.id]+'</div><div class="comp-bar-track"><div class="comp-bar-fill atual" style="width:'+atualWidth+'%"></div></div><div class="comp-bar-val">'+BRL(consumAtual)+'</div><div class="comp-bar-pct">'+PCT(consumAtual/fat)+' da receita</div></div>'+
+    '<div class="comp-bar-item"><div class="comp-bar-label">Com a Reforma (2029+)</div><div class="comp-bar-regime">'+nomeMap[bestReforma.id]+'</div><div class="comp-bar-track"><div class="comp-bar-fill reforma'+(isBetter?' better':'')+'" style="width:'+reformaWidth+'%"></div></div><div class="comp-bar-val">'+BRL(consumReforma)+'</div><div class="comp-bar-pct">'+PCT(consumReforma/fat)+' da receita</div></div>';
+  var alertMsgs={
+    servicos:{cls:'warning',text:'⚠️ Para prestadores de serviços, a carga sobre consumo pode aumentar significativamente com a reforma. O ISS (~3,5%) será substituído pelo IBS+CBS à alíquota estimada de 26,5% (não cumulativa sobre o valor adicionado — estimado em 75% para serviços).'},
+    comercio:{cls:'info',text:'ℹ️ Para o comércio, o impacto é moderado. O IBS+CBS é não cumulativo — quanto menor a margem de valor adicionado, menor o impacto efetivo sobre a receita.'},
+    industria:{cls:'info',text:'ℹ️ Para a indústria, a reforma pode ser favorável em alguns setores, pois o IBS+CBS amplia os créditos de insumos ao longo de toda a cadeia produtiva.'}
+  };
+  var am=alertMsgs[setor];
+  document.getElementById('sector-alert-box').innerHTML='<div class="sector-alert '+am.cls+'">'+am.text+'</div>';
+}
+
+// ── MAIN CALCULATOR ───────────────────────────────────────────────────────────
+function calcular(){
+  var setor  = document.getElementById('setor').value;
+  var fat    = parseFloat(document.getElementById('faturamento').value);
+  var margem = parseFloat(document.getElementById('margem').value);
+  if(!setor)  { alert('Por favor, selecione o setor de atividade.'); return; }
+  if(!fat||fat<=0) { alert('Por favor, informe o faturamento anual.'); return; }
+  if(!margem||margem<=0||margem>100) { alert('Por favor, informe uma margem de lucro válida (0,1% a 100%).'); return; }
+
+  var sA=calcSimplesAtual(setor,fat);   sA.id='simples';   sA.nome='Simples Nacional'; sA.fat=fat;
+  var pA=calcPresumidoAtual(setor,fat); pA.id='presumido'; pA.nome='Lucro Presumido';  pA.fat=fat;
+  var rA=calcRealAtual(setor,fat,margem); rA.id='real';    rA.nome='Lucro Real';       rA.fat=fat;
+  var atualRegimes=[sA,pA,rA];
+
+  var sR=calcSimplesReforma(setor,fat);      sR.id='simples';   sR.nome='Simples Nacional'; sR.fat=fat;
+  var pR=calcPresumidoReforma(setor,fat);    pR.id='presumido'; pR.nome='Lucro Presumido';  pR.fat=fat;
+  var rR=calcRealReforma(setor,fat,margem);  rR.id='real';      rR.nome='Lucro Real';       rR.fat=fat;
+  var reformaRegimes=[sR,pR,rR];
+
+  var setorLabel={comercio:'Comércio',industria:'Indústria',servicos:'Serviços'}[setor];
+  document.getElementById('results-header').innerHTML='Setor: <strong>'+setorLabel+'</strong> &nbsp;|&nbsp; Faturamento: <strong>'+BRL(fat)+'/ano</strong> &nbsp;|&nbsp; Margem: <strong>'+margem.toFixed(1)+'%</strong>';
+
+  document.getElementById('regime-cards-atual').innerHTML=buildCards(atualRegimes,false,null);
+  document.getElementById('regime-cards-reforma').innerHTML=buildCards(reformaRegimes,true,atualRegimes);
+
+  buildComparativo(setor,fat,atualRegimes,reformaRegimes);
+  showTab('atual');
+
+  // Populate guide delivery email
+  var emailDisplay = document.getElementById('results-email-display');
+  if (emailDisplay && window.leadData && window.leadData.email) {
+    emailDisplay.textContent = window.leadData.email;
+  }
+
+  appState = 'results';
+  var resultsEl=document.getElementById('results');
+  resultsEl.style.display='block';
+  setTimeout(function(){ resultsEl.scrollIntoView({behavior:'smooth',block:'start'}); }, 80);
+}
+
+document.addEventListener('keydown',function(e){
+  if(e.key==='Enter'&&document.getElementById('calc-section').style.display!=='none') calcular();
+});
+</script>
+</body>
+</html>
